@@ -16,6 +16,7 @@ services:
     volumes:
       - blog-www-html:/var/www/html
       - ./wordpress/friism:/var/www/html/wp-content/themes/friism
+      - ./wordpress/claude:/var/www/html/wp-content/themes/claude
       - php-sock:/run/php-sock
       - mariadb-sock:/run/mariadb-sock
     depends_on:
@@ -31,6 +32,7 @@ services:
     volumes:
       - blog-www-html:/var/www/html:ro
       - ./wordpress/friism:/var/www/html/wp-content/themes/friism
+      - ./wordpress/claude:/var/www/html/wp-content/themes/claude
       - php-sock:/run/php-sock
   db:
     image: jbergstroem/mariadb-alpine
