@@ -35,5 +35,4 @@ ENTRYPOINT ["sh", "-c", "/admin/init.sh && exec php-fpm"]
 FROM base AS dev
 
 FROM base AS prod
-COPY friism /var/www/html/wp-content/themes/friism
 COPY claude /var/www/html/wp-content/themes/claude
