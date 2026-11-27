@@ -1,67 +1,40 @@
-FROM php:fpm-alpine as base
+FROM php:fpm-alpine AS base
 
-RUN set -ex; \
-	\
-	apk add --no-cache --virtual .build-deps \
-		libjpeg-turbo-dev \
-		libpng-dev \
-	; \
-	\
-	docker-php-ext-configure gd --with-jpeg; \
-	docker-php-ext-install gd mysqli opcache; \
-	\
-	runDeps="$( \
-		scanelf --needed --nobanner --format '%n#p' --recursive /usr/local/lib/php/extensions \
-			| tr ',' '\n' \
-			| sort -u \
-			| awk 'system("[ -e /usr/local/lib/" $1 " ]") == 0 { next } { print "so:" $1 }' \
-	)"; \
-	apk add --virtual .wordpress-phpexts-rundeps $runDeps; \
-	apk del .build-deps
+RUN apk add --no-cache mariadb-client
 
-RUN apk --no-cache add mariadb-client
-
-RUN { \
-		echo 'opcache.memory_consumption=128'; \
-		echo 'opcache.interned_strings_buffer=8'; \
-		echo 'opcache.max_accelerated_files=4000'; \
-		echo 'opcache.revalidate_freq=2'; \
-		echo 'opcache.fast_shutdown=1'; \
-		echo 'opcache.enable_cli=1'; \
-	} > /usr/local/etc/php/conf.d/opcache-recommended.ini
-
-# Add wp cli
-RUN curl -o /usr/local/bin/wp -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar && \
-	chmod +x /usr/local/bin/wp
-
-ENV WORDPRESS_VERSION 6.9
-
-RUN set -ex; \
-	curl -o wordpress.tar.gz -fSL "https://wordpress.org/wordpress-${WORDPRESS_VERSION}.tar.gz"; \
-	# upstream tarballs include ./wordpress/ so this gives us /var/www/wordpress
-	tar -xzf wordpress.tar.gz -C /var/www/html --strip-components=1; \
-	rm wordpress.tar.gz; \
-	chown -R www-data:www-data /var/www/html; \
-	rm -rf /var/www/html/wp-content/themes/*; \
-	rm -f /var/www/html/wp-content/plugins/hello.php
-
-COPY init.sh /admin/init.sh
-RUN chmod u+x /admin/init.sh
-COPY wipe-posts.sh /admin/wipe-posts.sh
-RUN chmod u+x /admin/wipe-posts.sh
+# PHP extensions WordPress wants: https://make.wordpress.org/hosting/handbook/server-environment/#php-extensions
+# (no imagick: WordPress falls back to GD for image editing and thumbnails)
+RUN set -eux; \
+	apk add --no-cache --virtual .build-deps $PHPIZE_DEPS \
+		freetype-dev icu-dev libavif-dev libjpeg-turbo-dev libpng-dev libwebp-dev libzip-dev; \
+	docker-php-ext-configure gd --with-avif --with-freetype --with-jpeg --with-webp; \
+	docker-php-ext-install -j "$(nproc)" bcmath exif gd intl mysqli zip; \
+	runDeps="$(scanelf --needed --nobanner --format '%n#p' --recursive "$(php-config --extension-dir)" \
+		| tr ',' '\n' | sort -u \
+		| awk 'system("[ -e /usr/local/lib/" $1 " ]") == 0 { next } { print "so:" $1 }')"; \
+	apk add --no-network --virtual .wordpress-phpexts-rundeps $runDeps; \
+	apk del --no-network .build-deps; \
+	[ -z "$(php --version 2>&1 >/dev/null)" ]
 
 COPY uploads.ini /usr/local/etc/php/conf.d/uploads.ini
+COPY opcache.ini /usr/local/etc/php/conf.d/opcache-recommended.ini
 COPY zzz_blog.conf /usr/local/etc/php-fpm.d/zzz_blog.conf
+COPY --chmod=755 init.sh wipe-posts.sh /admin/
+ADD --chmod=755 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar /usr/local/bin/wp
+
+ENV WORDPRESS_VERSION=7.1.5
+RUN set -eux; \
+	curl -fsSL "https://wordpress.org/wordpress-${WORDPRESS_VERSION}.tar.gz" | tar -xz -C /var/www/html --strip-components=1; \
+	rm -rf /var/www/html/wp-content/themes/* /var/www/html/wp-content/plugins/hello.php; \
+	mkdir -p /var/www/html/wp-content/uploads; \
+	chown -R www-data:www-data /var/www/html
 
 USER www-data
-RUN mkdir -p /var/www/html/wp-content/uploads
+VOLUME /var/www/html
+ENTRYPOINT ["sh", "-c", "/admin/init.sh && exec php-fpm"]
 
-VOLUME [ "/var/www/html" ]
+FROM base AS dev
 
-ENTRYPOINT /admin/init.sh && php-fpm
-
-FROM base as dev
-
-FROM base as prod
-
+FROM base AS prod
 COPY friism /var/www/html/wp-content/themes/friism
+COPY claude /var/www/html/wp-content/themes/claude
