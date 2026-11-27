@@ -96,3 +96,10 @@ function claude_comment( $comment, $args, $depth ) { ?>
 function claude_comment_end() {
 	echo '</article>';
 }
+
+// Load the reply script so "Reply" moves the form under the comment instead of reloading the page.
+add_action( 'wp_enqueue_scripts', function () {
+	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
+		wp_enqueue_script( 'comment-reply' );
+	}
+} );

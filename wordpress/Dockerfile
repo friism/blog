@@ -17,7 +17,6 @@ RUN set -eux; \
 	[ -z "$(php --version 2>&1 >/dev/null)" ]
 
 COPY uploads.ini /usr/local/etc/php/conf.d/uploads.ini
-COPY opcache.ini /usr/local/etc/php/conf.d/opcache-recommended.ini
 COPY zzz_blog.conf /usr/local/etc/php-fpm.d/zzz_blog.conf
 COPY --chmod=755 init.sh wipe-posts.sh /admin/
 ADD --chmod=755 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar /usr/local/bin/wp

@@ -4,8 +4,8 @@ body{max-width:42rem;margin:0 auto;padding:4rem 1.5rem 6rem;font:1rem/1.5 -apple
 header{margin-bottom:3rem}
 header p,.m,figcaption,blockquote{color:#666}
 header p,h1+.m,h2+.m{margin:.25rem 0 0}
-h1,h2{font-size:1.25rem;font-weight:400;margin:0}
-h3,h4,article>h2:not(:first-child){font-size:1rem;font-weight:600;margin:2rem 0 0}
+h1,h2,.t{font-size:1.25rem;font-weight:400;margin:0}
+h3,h4,article>h2:not(:first-child),.comments-title,.comment-reply-title{font-size:1rem;font-weight:600;margin:2rem 0 0}
 article+article,.nav,footer{margin-top:4rem}
 a{color:inherit;text-underline-offset:.2em}
 a:hover{color:#666}
@@ -21,3 +21,6 @@ td,th{border:1px solid #ddd;padding:.25rem .5rem}
 input,textarea,button{font:inherit;color:inherit;background:none;border:1px solid #ddd;padding:.25rem .5rem}
 textarea{width:100%}
 .avatar{border-radius:50%;vertical-align:middle}
+.comment{margin-top:2rem}
+.comment .comment{margin-top:1.5rem;padding-left:1rem;border-left:2px solid #ddd}
+.comment-respond{margin-top:3rem}

@@ -35,7 +35,7 @@ services:
       - ./wordpress/claude:/var/www/html/wp-content/themes/claude
       - php-sock:/run/php-sock
   db:
-    image: jbergstroem/mariadb-alpine
+    image: mariadb
     command: --skip-networking=TRUE
     environment:
       - MYSQL_RANDOM_ROOT_PASSWORD=yes

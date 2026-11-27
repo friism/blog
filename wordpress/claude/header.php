@@ -9,7 +9,8 @@
 </head>
 <body>
 <header>
-<h1><a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php bloginfo( 'name' ); ?></a></h1>
+<?php $t = is_singular() ? 'div' : 'h1'; ?>
+<<?php echo $t; ?> class="t"><a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php bloginfo( 'name' ); ?></a></<?php echo $t; ?>>
 <p><a href="/michael-friis">About</a></p>
 </header>
 <main>
